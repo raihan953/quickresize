@@ -830,8 +830,8 @@
                     </div>
 
                     <label class="checkbox-line">
-                        <input type="checkbox" id="padToMinKb">
-                        <span><strong>Exact minimum KB boost (JPG only):</strong> If an image is already smaller than the target KB, pad trailing bytes to meet strict exam-portal minimum KB limits. Leave unchecked for safest compatibility.</span>
+                        <input type="checkbox" id="padToMinKb" checked>
+                        <span><strong>Match target KB closely (JPG only):</strong> Uses max image quality (98%) first, then safely adds standard JPEG metadata so a 50 KB target lands around ~48–49 KB. Uncheck if you want the smallest possible file.</span>
                     </label>
 
                     <div class="action-row">
@@ -1055,9 +1055,35 @@
 
     function padBlobToBytes(blob, targetBytes) {
         return blob.arrayBuffer().then((buf) => {
-            if (buf.byteLength >= targetBytes) return blob;
-            const out = new Uint8Array(targetBytes);
-            out.set(new Uint8Array(buf), 0);
+            const bytes = new Uint8Array(buf);
+            if (bytes.length >= targetBytes) return blob;
+            // Verify JPEG SOI marker (0xFF 0xD8); insert standard COM (0xFF 0xFE) segments right after SOI
+            if (bytes.length < 2 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) {
+                return blob;
+            }
+            let remaining = targetBytes - bytes.length;
+            const segments = [];
+            while (remaining >= 4) {
+                const payloadLen = Math.min(65500, remaining - 4);
+                const segLen = payloadLen + 2; // includes the 2-byte length field
+                const seg = new Uint8Array(4 + payloadLen);
+                seg[0] = 0xFF;
+                seg[1] = 0xFE; // JPEG COM marker
+                seg[2] = (segLen >> 8) & 0xFF;
+                seg[3] = segLen & 0xFF;
+                seg.fill(0x20, 4); // ASCII spaces inside standard comment segment
+                segments.push(seg);
+                remaining -= seg.length;
+            }
+            const totalLen = bytes.length + segments.reduce((s, a) => s + a.length, 0);
+            const out = new Uint8Array(totalLen);
+            out.set(bytes.subarray(0, 2), 0);
+            let offset = 2;
+            for (const seg of segments) {
+                out.set(seg, offset);
+                offset += seg.length;
+            }
+            out.set(bytes.subarray(2), offset);
             return new Blob([out], { type: blob.type });
         });
     }
@@ -1387,11 +1413,11 @@
             canvas.height = workCanvas.height;
             finalBlob = dataUrlToBlob(dataUrl, opts.mime);
         } else {
-            let bestUrl = canvas.toDataURL(opts.mime, 0.92);
+            let bestUrl = canvas.toDataURL(opts.mime, 0.98);
             let bestBytes = dataUrlBytes(bestUrl);
 
             if (maxBytes > 0 && bestBytes > maxBytes) {
-                let low = 0.05, high = 0.92;
+                let low = 0.05, high = 0.98;
                 let foundUnder = false;
                 for (let i = 0; i < 11; i++) {
                     const mid = (low + high) / 2;
@@ -1414,7 +1440,7 @@
 
             // Optional minimum KB padding (JPG only, explicit toggle)
             if (isJpeg && opts.padToMin && opts.targetKb >= 5) {
-                const desiredBytes = Math.floor((opts.targetKb - 1.5) * 1024);
+                const desiredBytes = Math.floor((opts.targetKb - 1.2) * 1024);
                 if (finalBlob.size < desiredBytes) {
                     finalBlob = await padBlobToBytes(finalBlob, desiredBytes);
                 }
