@@ -173,29 +173,29 @@
         }
         .top-banner strong { color: #bbf7d0; }
 
-        /* Adsterra CLS-safe Ad Slots */
+        /* Adsterra Responsive Ad Slots (Mobile-First 80:20) */
         .ad-slot {
-            background: var(--ad-bg);
-            border: 1px dashed var(--ad-border);
-            border-radius: 8px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 11px;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
             margin: 14px auto;
             overflow: hidden;
-            padding: 6px;
+            max-width: 100%;
+            text-align: center;
         }
-        .ad-slot-top { min-height: 90px; max-width: 728px; width: 100%; }
-        .ad-slot-mid { min-height: 100px; max-width: 728px; width: 100%; margin-top: 22px; }
-        .ad-slot-bottom { min-height: 120px; width: 100%; margin-top: 18px; }
-        .ad-label { font-weight: 700; opacity: 0.75; }
-        .ad-hint { font-size: 10.5px; text-transform: none; letter-spacing: 0; margin-top: 2px; opacity: 0.65; }
+        .ad-slot-top { min-height: 50px; width: 100%; }
+        @media (min-width: 768px) {
+            .ad-slot-top { min-height: 90px; max-width: 728px; }
+        }
+        .ad-slot-mid { min-height: 250px; width: 100%; max-width: 340px; margin-top: 22px; }
+        .ad-slot-bottom { min-height: 90px; width: 100%; margin-top: 18px; }
+        .ad-desktop-only { display: none; }
+        .ad-mobile-only { display: flex; justify-content: center; }
+        @media (min-width: 768px) {
+            .ad-desktop-only { display: flex; justify-content: center; }
+            .ad-mobile-only { display: none; }
+        }
 
         /* Main Card */
         .main-card {
@@ -733,12 +733,8 @@
             <strong>100% Free &amp; Private</strong> — Resize exam photos, signatures &amp; PDFs directly in your browser. Zero server uploads.
         </div>
 
-        <!-- ADSTERRA SLOT 1: TOP BANNER (728x90 Desktop / 320x50 Mobile) -->
-        <div class="ad-slot ad-slot-top" id="ad-top">
-            <!-- Paste your Adsterra 728x90 or 320x50 Banner script inside this div -->
-            <span class="ad-label">Adsterra Top Banner Slot</span>
-            <span class="ad-hint">728×90 (Desktop) / 320×50 (Mobile) — Replace with Adsterra script</span>
-        </div>
+        <!-- ADSTERRA SLOT 1: 728x90 Desktop / 320x50 Mobile -->
+        <div class="ad-slot ad-slot-top" id="ad-top"></div>
 
         <!-- Main Tool Card -->
         <div class="main-card">
@@ -930,12 +926,8 @@
                 </div>
             </section>
 
-            <!-- ADSTERRA SLOT 2: POST-RESULT / IN-CONTENT BANNER -->
-            <div class="ad-slot ad-slot-mid" id="ad-mid">
-                <!-- Paste your Adsterra Banner or Native Bar script inside this div -->
-                <span class="ad-label">Adsterra Post-Tool Banner Slot</span>
-                <span class="ad-hint">Best placement right after download / result area</span>
-            </div>
+            <!-- ADSTERRA SLOT 2: 300x250 POST-TOOL BANNER -->
+            <div class="ad-slot ad-slot-mid" id="ad-mid"></div>
         </div>
 
         <!-- FAQ Section (Trust + SEO) -->
@@ -959,11 +951,10 @@
             </details>
         </section>
 
-        <!-- ADSTERRA SLOT 3: FOOTER NATIVE BANNER -->
+        <!-- ADSTERRA SLOT 3: NATIVE BANNER -->
         <div class="ad-slot ad-slot-bottom" id="ad-bottom">
-            <!-- Paste your Adsterra Native Banner script inside this div -->
-            <span class="ad-label">Adsterra Native Banner Slot</span>
-            <span class="ad-hint">Between FAQ &amp; Footer — Replace with Adsterra Native script</span>
+            <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/cedc4ddf45e2ef95568aba80f8efe990"></script>
+            <div id="container-cedc4ddf45e2ef95568aba80f8efe990"></div>
         </div>
 
     </main>
@@ -1879,6 +1870,44 @@
     // Init
     toggleDimInputs();
     updateHeading();
+})();
+</script>
+
+<script data-cfasync="false">
+(() => {
+    function loadBanner(containerId, opts) {
+        return new Promise((resolve) => {
+            const box = document.getElementById(containerId);
+            if (!box) return resolve();
+            window.atOptions = opts;
+            const s = document.createElement('script');
+            s.setAttribute('data-cfasync', 'false');
+            s.src = 'https://bauval.org/22/' + opts.key;
+            let done = false;
+            const finish = () => { if (!done) { done = true; resolve(); } };
+            s.onload = () => setTimeout(finish, 150);
+            s.onerror = finish;
+            setTimeout(finish, 2500);
+            box.appendChild(s);
+        });
+    }
+
+    async function initAds() {
+        const isDesktop = window.innerWidth >= 768;
+        const topOpts = isDesktop
+            ? { key: 'c2d81e85dbdbf28eaf169c87869c2ed3', format: 'iframe', height: 90, width: 728, params: {} }
+            : { key: '15c250f51e936316bd3c88adacffa49c', format: 'iframe', height: 50, width: 320, params: {} };
+        const midOpts = { key: '3d6d328f1645e89999e711dfa506c6af', format: 'iframe', height: 250, width: 300, params: {} };
+
+        await loadBanner('ad-top', topOpts);
+        await loadBanner('ad-mid', midOpts);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAds);
+    } else {
+        initAds();
+    }
 })();
 </script>
 </body>
